@@ -1,8 +1,7 @@
 import { useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router";
+import { useParams, useNavigate } from "react-router";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Loader2 } from "lucide-react";
 import {
   useAdminCar,
   useCreateCar,
@@ -10,7 +9,12 @@ import {
 } from "@/features/cars/hooks/carsAdminHooks";
 import { CAR_BRANDS, CAR_CATEGORIES } from "@/features/cars/schemas/carsSchema";
 import type { CarBrand, CarCategory } from "@/features/cars/types";
+import { Card, CardContent } from "@/components/ui/card";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { AdminPageHeader } from "../../components/AdminPageHeader";
+import { BackLink, FormActions, FormError } from "../../components/AdminUi";
 import {
   adminCarFormSchema,
   type AdminCarFormInput,
@@ -72,161 +76,104 @@ export function AdminCarFormPage() {
   }
 
   const isSubmitting = createCar.isPending || updateCar.isPending;
+  const errors = form.formState.errors;
 
   return (
     <div>
-      <Link
-        to="/admin/cars"
-        className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Cars
-      </Link>
+      <BackLink to="/admin/cars">Back to Cars</BackLink>
 
       <AdminPageHeader
         title={isEditMode ? "Edit Car" : "Register Car"}
         subtitle={isEditMode ? "Update car details" : "Add a new car to the fleet"}
       />
 
-      <div className="glass-light max-w-2xl rounded-2xl p-8">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* Brand */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground/70">
-              Brand
-            </label>
-            <select
-              {...form.register("brand")}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#f79d00]/30 focus:border-[#f79d00]/50 transition-colors"
-            >
-              <option value="">Select brand</option>
-              {CAR_BRANDS.map((brand) => (
-                <option key={brand} value={brand}>
-                  {brand}
-                </option>
-              ))}
-            </select>
-            {form.formState.errors.brand && (
-              <p className="mt-1 text-xs text-red-400">
-                {form.formState.errors.brand.message}
-              </p>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="max-w-3xl">
+        <Card>
+          <CardContent className="grid gap-5 pt-6 sm:grid-cols-2">
+            <Field label="Brand" htmlFor="brand" error={errors.brand?.message}>
+              <Select id="brand" invalid={!!errors.brand} {...form.register("brand")}>
+                <option value="">Select brand</option>
+                {CAR_BRANDS.map((brand) => (
+                  <option key={brand} value={brand}>
+                    {brand}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="Model" htmlFor="model" error={errors.model?.message}>
+              <Input
+                id="model"
+                type="text"
+                placeholder="e.g. Corolla"
+                invalid={!!errors.model}
+                {...form.register("model")}
+              />
+            </Field>
+
+            <Field label="Year" htmlFor="year" error={errors.year?.message}>
+              <Input
+                id="year"
+                type="number"
+                placeholder="e.g. 2024"
+                invalid={!!errors.year}
+                {...form.register("year")}
+              />
+            </Field>
+
+            <Field label="Category" htmlFor="category" error={errors.category?.message}>
+              <Select
+                id="category"
+                invalid={!!errors.category}
+                {...form.register("category")}
+              >
+                <option value="">Select category</option>
+                {CAR_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+
+            <Field label="Plate" htmlFor="plate" error={errors.plate?.message}>
+              <Input
+                id="plate"
+                type="text"
+                placeholder="e.g. ABC1234"
+                maxLength={8}
+                className="font-mono uppercase"
+                invalid={!!errors.plate}
+                {...form.register("plate")}
+              />
+            </Field>
+
+            <Field label="Daily Rate" htmlFor="dailyRate" error={errors.dailyRate?.message}>
+              <Input
+                id="dailyRate"
+                type="text"
+                placeholder="e.g. 45.00"
+                invalid={!!errors.dailyRate}
+                {...form.register("dailyRate")}
+              />
+            </Field>
+
+            {(createCar.isError || updateCar.isError) && (
+              <div className="sm:col-span-2">
+                <FormError>
+                  Failed to {isEditMode ? "update" : "create"} car. Please try again.
+                </FormError>
+              </div>
             )}
-          </div>
+          </CardContent>
+        </Card>
 
-          {/* Model */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground/70">
-              Model
-            </label>
-            <input
-              type="text"
-              {...form.register("model")}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#f79d00]/30 focus:border-[#f79d00]/50 transition-colors"
-              placeholder="e.g. Corolla"
-            />
-            {form.formState.errors.model && (
-              <p className="mt-1 text-xs text-red-400">
-                {form.formState.errors.model.message}
-              </p>
-            )}
-          </div>
-
-          {/* Year */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground/70">
-              Year
-            </label>
-            <input
-              type="number"
-              {...form.register("year")}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#f79d00]/30 focus:border-[#f79d00]/50 transition-colors"
-              placeholder="e.g. 2024"
-            />
-            {form.formState.errors.year && (
-              <p className="mt-1 text-xs text-red-400">
-                {form.formState.errors.year.message}
-              </p>
-            )}
-          </div>
-
-          {/* Category */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground/70">
-              Category
-            </label>
-            <select
-              {...form.register("category")}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#f79d00]/30 focus:border-[#f79d00]/50 transition-colors"
-            >
-              <option value="">Select category</option>
-              {CAR_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            {form.formState.errors.category && (
-              <p className="mt-1 text-xs text-red-400">
-                {form.formState.errors.category.message}
-              </p>
-            )}
-          </div>
-
-          {/* Plate */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground/70">
-              Plate
-            </label>
-            <input
-              type="text"
-              {...form.register("plate")}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 font-mono text-sm text-foreground uppercase focus:outline-none focus:ring-2 focus:ring-[#f79d00]/30 focus:border-[#f79d00]/50 transition-colors"
-              placeholder="e.g. ABC1234"
-              maxLength={8}
-            />
-            {form.formState.errors.plate && (
-              <p className="mt-1 text-xs text-red-400">
-                {form.formState.errors.plate.message}
-              </p>
-            )}
-          </div>
-
-          {/* Daily Rate */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground/70">
-              Daily Rate
-            </label>
-            <input
-              type="text"
-              {...form.register("dailyRate")}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[#f79d00]/30 focus:border-[#f79d00]/50 transition-colors"
-              placeholder="e.g. 45.00"
-            />
-            {form.formState.errors.dailyRate && (
-              <p className="mt-1 text-xs text-red-400">
-                {form.formState.errors.dailyRate.message}
-              </p>
-            )}
-          </div>
-
-          {/* Error message */}
-          {(createCar.isError || updateCar.isError) && (
-            <p className="text-sm text-red-400">
-              Failed to {isEditMode ? "update" : "create"} car. Please try again.
-            </p>
-          )}
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f79d00] to-[#64f38c] px-6 py-3.5 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110 disabled:opacity-50"
-          >
-            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {isEditMode ? "Update Car" : "Register Car"}
-          </button>
-        </form>
-      </div>
+        <FormActions
+          cancelTo={isEditMode ? `/admin/cars/${carId}` : "/admin/cars"}
+          submitLabel={isEditMode ? "Update Car" : "Register Car"}
+          loading={isSubmitting}
+        />
+      </form>
     </div>
   );
 }

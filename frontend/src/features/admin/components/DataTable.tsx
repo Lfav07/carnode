@@ -1,7 +1,11 @@
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Inbox } from "lucide-react";
+import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { EASE } from "@/lib/motion";
+import { Skeleton } from "@/components/ui/skeleton";
+import { EmptyState } from "@/shared/components/states";
 
 interface Column<T> {
   key: string;
@@ -19,12 +23,29 @@ interface DataTableProps<T> {
   emptyIcon?: LucideIcon;
 }
 
+const headCell =
+  "sticky top-0 z-10 bg-card/95 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground backdrop-blur";
+
+function TableHead<T>({ columns }: { columns: Column<T>[] }) {
+  return (
+    <thead>
+      <tr className="border-b border-border">
+        {columns.map((col) => (
+          <th key={col.key} scope="col" className={cn(headCell, col.className)}>
+            {col.header}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
 function SkeletonRow({ colCount }: { colCount: number }) {
   return (
-    <tr className="border-b border-white/[0.03]">
+    <tr className="border-b border-border/60">
       {Array.from({ length: colCount }).map((_, i) => (
-        <td key={i} className="px-4 py-3">
-          <div className="h-4 animate-pulse rounded bg-white/[0.06]" />
+        <td key={i} className="px-4 py-3.5">
+          <Skeleton className="h-4" />
         </td>
       ))}
     </tr>
@@ -37,27 +58,16 @@ export function DataTable<T extends { id?: string }>({
   isLoading,
   onRowClick,
   emptyMessage = "No data found",
-  emptyIcon: EmptyIcon = Inbox,
+  emptyIcon = Inbox,
 }: DataTableProps<T>) {
   if (isLoading) {
     return (
-      <div className="glass-light rounded-2xl overflow-hidden">
+      <div
+        className="overflow-hidden rounded-2xl border border-border bg-card shadow-card"
+        aria-busy
+      >
         <table className="w-full">
-          <thead>
-            <tr className="border-b border-white/[0.04] bg-white/[0.02]">
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className={cn(
-                    "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground/50",
-                    col.className,
-                  )}
-                >
-                  {col.header}
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <TableHead columns={columns} />
           <tbody>
             {Array.from({ length: 5 }).map((_, i) => (
               <SkeletonRow key={i} colCount={columns.length} />
@@ -69,58 +79,51 @@ export function DataTable<T extends { id?: string }>({
   }
 
   if (data.length === 0) {
-    return (
-      <div className="glass mx-auto max-w-md rounded-2xl p-10 text-center">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f79d00]/10">
-          <EmptyIcon className="h-6 w-6 text-[#f79d00]" />
-        </div>
-        <h3 className="font-heading text-lg font-semibold">{emptyMessage}</h3>
-      </div>
-    );
+    return <EmptyState icon={emptyIcon} title={emptyMessage} />;
+  }
+
+  function handleKeyDown(e: KeyboardEvent<HTMLTableRowElement>, item: T) {
+    if (!onRowClick || e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      onRowClick(item);
+    }
   }
 
   return (
-    <div className="glass-light rounded-2xl overflow-hidden">
-      <div className="overflow-x-auto">
+    <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-card">
+      <div className="max-h-[70vh] overflow-auto">
         <table className="w-full">
-          <thead>
-            <tr className="border-b border-white/[0.04] bg-white/[0.02]">
-              {columns.map((col) => (
-                <th
-                  key={col.key}
-                  className={cn(
-                    "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground/50",
-                    col.className,
-                  )}
-                >
-                  {col.header}
-                </th>
-              ))}
-            </tr>
-          </thead>
+          <TableHead columns={columns} />
           <tbody>
             {data.map((item, index) => (
-              <tr
+              <motion.tr
                 key={item.id ?? index}
-                className={cn(
-                  "border-b border-white/[0.03] transition-colors",
-                  onRowClick && "cursor-pointer",
-                  "hover:bg-white/[0.02]",
-                )}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.25,
+                  ease: EASE,
+                  delay: Math.min(index, 12) * 0.025,
+                }}
+                tabIndex={onRowClick ? 0 : undefined}
+                onKeyDown={(e) => handleKeyDown(e, item)}
                 onClick={() => onRowClick?.(item)}
+                className={cn(
+                  "border-b border-border/60 transition-colors last:border-b-0",
+                  "hover:bg-primary/5 focus-visible:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+                  onRowClick && "cursor-pointer",
+                )}
               >
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={cn(
-                      "px-4 py-3 text-sm text-foreground",
-                      col.className,
-                    )}
+                    className={cn("px-4 py-3 text-sm text-foreground", col.className)}
                   >
                     {col.render(item)}
                   </td>
                 ))}
-              </tr>
+              </motion.tr>
             ))}
           </tbody>
         </table>

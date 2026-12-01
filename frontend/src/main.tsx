@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MotionConfig } from "motion/react";
 import "./App.css";
 
 import { AppLayout } from "@/app/layout/AppLayout";
@@ -13,6 +14,7 @@ import { ReservesPage } from "@/features/reserves/pages/ReservesPage";
 import { AuthPage } from "@/features/auth/pages/AuthPage";
 import { RegisterPage } from "@/features/auth/pages/RegisterPage";
 import { AuthProvider } from "./features/auth/AuthProvider";
+import { ThemeProvider } from "@/shared/theme/ThemeProvider";
 
 // Admin imports
 import { AdminGuard } from "@/features/admin/components/AdminGuard";
@@ -83,10 +85,14 @@ const router = createBrowserRouter([
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <AuthProvider>
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <MotionConfig reducedMotion="user">
+        <AuthProvider>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={router} />
+          </QueryClientProvider>
+        </AuthProvider>
+      </MotionConfig>
+    </ThemeProvider>
   </StrictMode>,
 );

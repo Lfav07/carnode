@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Plus, Eye, Trash2, Car } from "lucide-react";
 import {
   useAdminCars,
@@ -7,6 +7,8 @@ import {
 } from "@/features/cars/hooks/carsAdminHooks";
 import { CAR_BRANDS, CAR_CATEGORIES, CAR_STATUSES } from "@/features/cars/schemas/carsSchema";
 import { AdminPageHeader } from "../../components/AdminPageHeader";
+import { IconAction } from "../../components/AdminUi";
+import { ButtonLink } from "@/components/ui/button";
 import { DataTable } from "../../components/DataTable";
 import { DataTablePagination } from "../../components/DataTablePagination";
 import { FilterPanel } from "../../components/FilterPanel";
@@ -185,24 +187,25 @@ export function AdminCarsListPage() {
       header: "Actions",
       render: (car: CarResponse) => (
         <div className="flex items-center gap-2">
-          <button
+          <IconAction
+            label="View details"
             onClick={(e) => {
               e.stopPropagation();
               navigate(`/admin/cars/${car.id}`);
             }}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
           >
             <Eye className="h-4 w-4" />
-          </button>
-          <button
+          </IconAction>
+          <IconAction
+            label="Delete"
+            tone="danger"
             onClick={(e) => {
               e.stopPropagation();
               setDeleteTarget(car);
             }}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </IconAction>
         </div>
       ),
     },
@@ -214,13 +217,9 @@ export function AdminCarsListPage() {
         title="Cars Management"
         subtitle="Manage your fleet inventory"
         action={
-          <Link
-            to="/admin/cars/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f79d00] to-[#64f38c] px-6 py-3 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110"
-          >
-            <Plus className="h-4 w-4" />
+          <ButtonLink to="/admin/cars/new" leftIcon={<Plus className="h-4 w-4" />}>
             Register Car
-          </Link>
+          </ButtonLink>
         }
       />
 

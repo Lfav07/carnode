@@ -1,7 +1,11 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, useId } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "motion/react";
 import { MapPin, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EASE } from "@/lib/motion";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { searchStores } from "@/features/stores/api/storesApi";
 import type { StoreResponse } from "@/features/stores/types";
 
@@ -32,6 +36,9 @@ export function StoreAutocomplete({
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const uid = useId();
+  const listboxId = `${uid}-listbox`;
+  const inputId = `${uid}-input`;
 
   const debouncedSearch = useDebounce(inputValue, 300);
 
@@ -102,22 +109,48 @@ export function StoreAutocomplete({
     }
   }
 
+  const showResults = isOpen && results.length > 0;
+  const showEmpty =
+    isOpen && debouncedSearch.length >= 2 && results.length === 0;
+
   return (
-    <div ref={containerRef} className="relative">
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-xl bg-white/[0.03] px-4 py-3.5 transition-colors focus-within:bg-white/[0.06] focus-within:ring-1",
-          error
-            ? "focus-within:ring-red-500/50 ring-1 ring-red-500/30"
-            : "focus-within:ring-[#f79d00]/30",
-        )}
-      >
-        <MapPin className="h-4 w-4 shrink-0 text-[#f79d00]" />
-        <input
+    <Field error={error} htmlFor={inputId}>
+      <div ref={containerRef} className="relative">
+        <Input
           ref={inputRef}
+          id={inputId}
           type="text"
+          role="combobox"
+          aria-expanded={showResults}
+          aria-controls={listboxId}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            showResults && highlightedIndex >= 0
+              ? `${uid}-option-${highlightedIndex}`
+              : undefined
+          }
+          autoComplete="off"
           placeholder="Where do you want to pick up?"
           value={inputValue}
+          invalid={!!error}
+          leftIcon={<MapPin className="text-primary" />}
+          rightSlot={
+            value ? (
+              <button
+                type="button"
+                onClick={clearSelection}
+                aria-label="Clear selected store"
+                className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            ) : inputValue.length === 0 ? (
+              <Search
+                aria-hidden
+                className="mr-2 h-4 w-4 text-muted-foreground/60"
+              />
+            ) : undefined
+          }
           onChange={(e) => {
             setInputValue(e.target.value);
             if (value) onChange(null);
@@ -126,57 +159,66 @@ export function StoreAutocomplete({
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
         />
-        {value && (
-          <button
-            type="button"
-            onClick={clearSelection}
-            className="shrink-0 rounded-full p-0.5 text-muted-foreground/50 transition-colors hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
-        {!value && inputValue.length === 0 && (
-          <Search className="h-4 w-4 shrink-0 text-muted-foreground/30" />
-        )}
-      </div>
 
-      {error && <p className="mt-1.5 text-xs text-red-400">{error}</p>}
-
-      {isOpen && results.length > 0 && (
-        <ul className="absolute z-50 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-white/10 bg-[#14141f] shadow-2xl shadow-black/40">
-          {results.map((store, index) => (
-            <li
-              key={store.id}
-              role="option"
-              aria-selected={highlightedIndex === index}
-              onMouseDown={() => selectStore(store)}
-              onMouseEnter={() => setHighlightedIndex(index)}
-              className={cn(
-                "flex cursor-pointer items-center gap-3 px-4 py-3 text-sm transition-colors",
-                highlightedIndex === index
-                  ? "bg-[#f79d00]/10 text-foreground"
-                  : "text-muted-foreground hover:bg-white/[0.03] hover:text-foreground",
-              )}
+        <AnimatePresence>
+          {showResults && (
+            <motion.ul
+              id={listboxId}
+              role="listbox"
+              aria-label="Matching stores"
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: EASE }}
+              className="absolute z-50 mt-2 max-h-60 w-full overflow-auto rounded-xl border border-border bg-popover p-1.5 shadow-raised"
             >
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#f79d00]/60" />
-              <div>
-                <p className="font-medium">{store.location.name}</p>
-                <p className="text-xs text-muted-foreground/60">
-                  {store.location.city}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              {results.map((store, index) => (
+                <li
+                  key={store.id}
+                  id={`${uid}-option-${index}`}
+                  role="option"
+                  aria-selected={highlightedIndex === index}
+                  onMouseDown={() => selectStore(store)}
+                  onMouseEnter={() => setHighlightedIndex(index)}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                    highlightedIndex === index
+                      ? "bg-primary/10 text-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <MapPin className="h-3.5 w-3.5" />
+                  </span>
+                  <div>
+                    <p className="font-medium text-foreground">
+                      {store.location.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {store.location.city}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </motion.ul>
+          )}
+        </AnimatePresence>
 
-      {isOpen && debouncedSearch.length >= 2 && results.length === 0 && (
-        <div className="absolute z-50 mt-2 w-full rounded-xl border border-white/10 bg-[#14141f] p-4 text-center text-sm text-muted-foreground/60 shadow-2xl shadow-black/40">
-          No stores found
-        </div>
-      )}
-    </div>
+        <AnimatePresence>
+          {showEmpty && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.16, ease: EASE }}
+              className="absolute z-50 mt-2 w-full rounded-xl border border-border bg-popover p-4 text-center text-sm text-muted-foreground shadow-raised"
+            >
+              No stores found
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </Field>
   );
 }

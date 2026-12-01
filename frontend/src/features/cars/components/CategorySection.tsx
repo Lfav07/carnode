@@ -1,88 +1,58 @@
-import { useRef, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Reveal, Stagger, StaggerItem } from "@/shared/components/Reveal";
+import { getCategoryStyle } from "@/shared/config/categories";
 import type { CarUserResponse } from "../types";
 import { CarCard } from "./CarCard";
 
 interface CategorySectionProps {
-  name: string;
-  tagline: string;
+  /** Upper-case category key, e.g. "ECONOMY". */
+  category: string;
   cars: CarUserResponse[];
-  accent: string;
-  badge: string;
+  onSelectCar?: (car: CarUserResponse) => void;
 }
 
 export function CategorySection({
-  name,
-  tagline,
+  category,
   cars,
-  accent,
-  badge,
+  onSelectCar,
 }: CategorySectionProps) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.unobserve(el);
-        }
-      },
-      { threshold: 0.1 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
+  const cat = getCategoryStyle(category);
 
   if (cars.length === 0) return null;
 
   return (
-    <section ref={ref} className="relative">
-      {/* Section header */}
-      <div
-        className={cn(
-          "mb-8 flex items-end justify-between transition-all duration-700",
-          visible
-            ? "translate-y-0 opacity-100"
-            : "translate-y-6 opacity-0",
-        )}
-      >
-        <div>
-          <div className="flex items-center gap-3">
-            <span
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-semibold",
-                badge,
-              )}
-            >
-              {name}
-            </span>
-            <span className="text-xs text-muted-foreground/40">
-              {cars.length} {cars.length === 1 ? "car" : "cars"}
-            </span>
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground/60">{tagline}</p>
+    <section className="relative" aria-label={`${cat.label} cars`}>
+      <Reveal className="mb-8">
+        <div className="flex items-center gap-3">
+          <span
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-semibold",
+              cat.badge,
+            )}
+          >
+            {cat.label}
+          </span>
+          <span className="num text-xs text-muted-foreground">
+            {cars.length} {cars.length === 1 ? "car" : "cars"}
+          </span>
         </div>
-      </div>
+        <p className="mt-2 text-sm text-muted-foreground">{cat.tagline}</p>
+        <div
+          aria-hidden
+          className={cn("mt-5 h-px bg-linear-to-r", cat.line)}
+        />
+      </Reveal>
 
-      {/* Accent line under header */}
-      <div
-        className={cn(
-          "mb-8 h-px bg-gradient-to-r from-transparent to-transparent transition-all duration-700",
-          accent,
-          visible ? "opacity-30" : "opacity-0",
-        )}
-      />
-
-      {/* Car grid */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {cars.map((car, i) => (
-          <CarCard key={car.id} car={car} index={i} visible={visible} />
+      <Stagger
+        className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        stagger={0.05}
+      >
+        {cars.map((car) => (
+          <StaggerItem key={car.id} className="h-full">
+            <CarCard car={car} onSelect={onSelectCar} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </section>
   );
 }

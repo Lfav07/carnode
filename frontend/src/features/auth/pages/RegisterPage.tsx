@@ -1,15 +1,63 @@
 import { useState } from "react";
 import { useNavigate, NavLink } from "react-router";
-import { Loader2, UserPlus, ArrowRight, ArrowLeft } from "lucide-react";
+import { motion } from "motion/react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, UserPlus } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { registerUser } from "../api/registerApi";
 import { cn } from "@/lib/utils";
+import { EASE } from "@/lib/motion";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { PageShell } from "@/shared/components/PageShell";
+import { AuthBrandPanel } from "../components/AuthBrandPanel";
+
+/** Visual-only password strength (0-4). Validation rules are unchanged. */
+function passwordStrength(pw: string): number {
+  if (!pw) return 0;
+  let score = 0;
+  if (pw.length >= 5) score++;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) score++;
+  if (/\d/.test(pw) && /[^A-Za-z0-9]/.test(pw)) score++;
+  return score;
+}
+
+const STRENGTH_LABELS = ["", "Weak", "Fair", "Good", "Strong"];
+const STRENGTH_COLORS = [
+  "bg-muted",
+  "bg-destructive",
+  "bg-warning",
+  "bg-info",
+  "bg-success",
+];
+
+function VisibilityToggle({
+  shown,
+  onToggle,
+}: {
+  shown: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={shown ? "Hide password" : "Show password"}
+      aria-pressed={shown}
+      className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      {shown ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+    </button>
+  );
+}
 
 export function RegisterPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<{
     email?: string;
     password?: string;
@@ -61,158 +109,130 @@ export function RegisterPage() {
     mutation.mutate({ email, password });
   }
 
+  const strength = passwordStrength(password);
+
   return (
-    <div className="app-page grain relative flex items-center justify-center">
-      {/* Decorative orbs */}
-      <div className="pointer-events-none absolute top-1/4 left-1/4 h-[400px] w-[400px] rounded-full bg-[#64f38c]/5 blur-[120px]" />
-      <div className="pointer-events-none absolute right-1/4 bottom-1/4 h-[300px] w-[300px] rounded-full bg-[#f79d00]/4 blur-[100px]" />
+    <PageShell centered width="max-w-4xl">
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.6, ease: EASE }}
+        className="grid overflow-hidden rounded-3xl border border-border bg-card shadow-raised lg:grid-cols-2"
+      >
+        <AuthBrandPanel />
 
-      {/* Diagonal accent line */}
-      <div className="pointer-events-none absolute top-0 right-0 h-full w-px rotate-12 bg-gradient-to-b from-transparent via-[#64f38c]/10 to-transparent" />
+        <div className="flex flex-col justify-center p-8 sm:p-12">
+          <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/15 text-accent">
+            <UserPlus className="h-6 w-6" />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight">Create account</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Register to start booking your car reservations.
+          </p>
 
-      <div className="relative z-10 w-full max-w-md px-6">
-        <div className="reveal">
-          <div className="glass overflow-hidden rounded-3xl">
-            {/* Header */}
-            <div className="relative border-b border-white/[0.04] px-8 pt-10 pb-8 text-center">
-              <div className="pointer-events-none absolute inset-0 overflow-hidden">
-                <div className="absolute -top-16 left-1/2 h-[200px] w-[400px] -translate-x-1/2 rounded-full bg-[#64f38c]/5 blur-[60px]" />
-              </div>
+          <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
+            {serverError && (
+              <motion.div
+                role="alert"
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+              >
+                {serverError}
+              </motion.div>
+            )}
 
-              <div className="relative z-10">
-                <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#64f38c]/20 to-[#f79d00]/10">
-                  <UserPlus className="h-6 w-6 text-[#64f38c]" />
-                </div>
-                <h1 className="font-heading text-2xl font-bold tracking-tight">
-                  Create account
-                </h1>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Register to start booking your car reservations.
-                </p>
-              </div>
-            </div>
+            <Field label="Email" htmlFor="email" error={errors.email}>
+              <Input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                invalid={!!errors.email}
+                autoComplete="email"
+              />
+            </Field>
 
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-5 px-8 py-8">
-              {serverError && (
-                <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-                  {serverError}
+            <Field label="Password" htmlFor="password" error={errors.password}>
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Min. 5 characters"
+                invalid={!!errors.password}
+                autoComplete="new-password"
+                rightSlot={
+                  <VisibilityToggle
+                    shown={showPassword}
+                    onToggle={() => setShowPassword((s) => !s)}
+                  />
+                }
+              />
+              {password && (
+                <div className="flex items-center gap-3 pt-1" aria-live="polite">
+                  <div className="flex flex-1 gap-1.5">
+                    {[1, 2, 3, 4].map((i) => (
+                      <span
+                        key={i}
+                        className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
+                      >
+                        <motion.span
+                          className={cn(
+                            "block h-full rounded-full",
+                            STRENGTH_COLORS[strength],
+                          )}
+                          initial={false}
+                          animate={{ width: strength >= i ? "100%" : "0%" }}
+                          transition={{ duration: 0.25, ease: EASE }}
+                        />
+                      </span>
+                    ))}
+                  </div>
+                  <span className="w-12 text-right text-xs font-medium text-muted-foreground">
+                    {STRENGTH_LABELS[strength]}
+                  </span>
                 </div>
               )}
+            </Field>
 
-              {/* Email */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="email"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Email
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className={cn(
-                    "w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 transition-colors",
-                    "focus:outline-none focus:ring-2 focus:ring-[#64f38c]/30 focus:border-[#64f38c]/50",
-                    errors.email
-                      ? "border-red-500/50"
-                      : "border-white/10 hover:border-white/20",
-                  )}
-                />
-                {errors.email && (
-                  <p className="text-xs text-red-400">{errors.email}</p>
-                )}
-              </div>
+            <Field
+              label="Confirm Password"
+              htmlFor="confirmPassword"
+              error={errors.confirmPassword}
+            >
+              <Input
+                id="confirmPassword"
+                type={showPassword ? "text" : "password"}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter your password"
+                invalid={!!errors.confirmPassword}
+                autoComplete="new-password"
+              />
+            </Field>
 
-              {/* Password */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="password"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Password
-                </label>
-                <input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min. 5 characters"
-                  className={cn(
-                    "w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 transition-colors",
-                    "focus:outline-none focus:ring-2 focus:ring-[#64f38c]/30 focus:border-[#64f38c]/50",
-                    errors.password
-                      ? "border-red-500/50"
-                      : "border-white/10 hover:border-white/20",
-                  )}
-                />
-                {errors.password && (
-                  <p className="text-xs text-red-400">{errors.password}</p>
-                )}
-              </div>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              loading={mutation.isPending}
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+            >
+              Create Account
+            </Button>
 
-              {/* Confirm Password */}
-              <div className="space-y-2">
-                <label
-                  htmlFor="confirmPassword"
-                  className="text-sm font-medium text-foreground"
-                >
-                  Confirm Password
-                </label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter your password"
-                  className={cn(
-                    "w-full rounded-xl border bg-white/[0.03] px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/40 transition-colors",
-                    "focus:outline-none focus:ring-2 focus:ring-[#64f38c]/30 focus:border-[#64f38c]/50",
-                    errors.confirmPassword
-                      ? "border-red-500/50"
-                      : "border-white/10 hover:border-white/20",
-                  )}
-                />
-                {errors.confirmPassword && (
-                  <p className="text-xs text-red-400">
-                    {errors.confirmPassword}
-                  </p>
-                )}
-              </div>
-
-              {/* Submit */}
-              <button
-                type="submit"
-                disabled={mutation.isPending}
-                className="flex w-full items-center justify-center gap-3 rounded-xl bg-gradient-to-r from-[#64f38c] to-[#f79d00] px-6 py-3.5 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#64f38c]/20 transition-all duration-300 hover:shadow-xl hover:shadow-[#64f38c]/30 hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {mutation.isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    Create Account
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-
-              {/* Footer */}
-              <div className="flex items-center justify-between text-xs text-muted-foreground/50">
-                <NavLink
-                  to="/auth"
-                  className="flex items-center gap-1.5 text-muted-foreground/70 transition-colors hover:text-foreground"
-                >
-                  <ArrowLeft className="h-3 w-3" />
-                  Back to Sign In
-                </NavLink>
-              </div>
-            </form>
-          </div>
+            <NavLink
+              to="/auth"
+              className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Sign In
+            </NavLink>
+          </form>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </PageShell>
   );
 }
