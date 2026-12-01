@@ -1,9 +1,15 @@
-import { Users, Car, MapPin, CalendarDays, Loader2 } from "lucide-react";
+import { Users, Car, MapPin, CalendarDays, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router";
 import { useAdminUsers } from "@/features/users/hooks/usersAdminHooks";
 import { useAdminCars } from "@/features/cars/hooks/carsAdminHooks";
 import { useAdminStores } from "@/features/stores/hooks/storesAdminHooks";
 import { useAdminReserves } from "@/features/reserves/hooks/reservesAdminHooks";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CountUp } from "@/shared/components/CountUp";
+import { Stagger, StaggerItem } from "@/shared/components/Reveal";
+import { EmptyState } from "@/shared/components/states";
+import { cn } from "@/lib/utils";
 import { AdminPageHeader } from "../components/AdminPageHeader";
 import { StatusBadge } from "../components/StatusBadge";
 import { getReserveStatusVariant } from "../utils/adminStatusUtils";
@@ -14,32 +20,28 @@ const statCards = [
     label: "Users",
     icon: Users,
     to: "/admin/users",
-    color: "from-sky-500/20 to-blue-600/20",
-    iconColor: "text-sky-400",
+    tile: "bg-info/15 text-info",
   },
   {
     key: "cars",
     label: "Cars",
     icon: Car,
     to: "/admin/cars",
-    color: "from-emerald-500/20 to-teal-600/20",
-    iconColor: "text-emerald-400",
+    tile: "bg-success/15 text-success",
   },
   {
     key: "stores",
     label: "Stores",
     icon: MapPin,
     to: "/admin/stores",
-    color: "from-purple-500/20 to-fuchsia-600/20",
-    iconColor: "text-purple-400",
+    tile: "bg-primary/15 text-primary",
   },
   {
     key: "reserves",
     label: "Reservations",
     icon: CalendarDays,
     to: "/admin/reserves",
-    color: "from-amber-500/20 to-orange-600/20",
-    iconColor: "text-amber-400",
+    tile: "bg-warning/15 text-warning",
   },
 ];
 
@@ -73,120 +75,111 @@ export function AdminDashboardPage() {
 
   const isLoading = usersQuery.isLoading || carsQuery.isLoading || storesQuery.isLoading;
 
+  const headCell =
+    "px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground";
+
   return (
     <div>
-      <AdminPageHeader
-        title="Admin Dashboard"
-        subtitle="System overview"
-      />
+      <AdminPageHeader title="Admin Dashboard" subtitle="System overview" />
 
       {/* Stats Row */}
-      <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Stagger immediate className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {statCards.map((card) => (
-          <Link
-            key={card.key}
-            to={card.to}
-            className="glass-light hover-glow rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:border-white/10"
-          >
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">{card.label}</p>
-                {isLoading ? (
-                  <div className="mt-1 h-8 w-16 animate-pulse rounded bg-white/[0.06]" />
-                ) : (
-                  <p className="mt-1 font-heading text-2xl font-bold">
-                    {counts[card.key as keyof typeof counts]}
-                  </p>
-                )}
-              </div>
-              <div
-                className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${card.color}`}
-              >
-                <card.icon className={`h-5 w-5 ${card.iconColor}`} />
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
-
-      {/* Quick Actions */}
-      <div className="mb-10">
-        <h2 className="font-heading mb-4 text-lg font-semibold">Quick Actions</h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {statCards.map((card) => (
+          <StaggerItem key={card.key}>
             <Link
-              key={card.key}
               to={card.to}
-              className="glass-light rounded-xl px-4 py-3 text-sm font-medium text-muted-foreground transition-all hover:bg-white/[0.06] hover:text-foreground"
+              className="group block rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              View {card.label}
+              <Card interactive className="p-5">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">{card.label}</p>
+                    {isLoading ? (
+                      <Skeleton className="mt-2 h-8 w-16" />
+                    ) : (
+                      <p className="mt-1 font-heading text-3xl font-bold">
+                        <CountUp
+                          value={counts[card.key as keyof typeof counts]}
+                          className="num"
+                        />
+                      </p>
+                    )}
+                  </div>
+                  <div
+                    className={cn(
+                      "flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3",
+                      card.tile,
+                    )}
+                  >
+                    <card.icon className="h-5 w-5" />
+                  </div>
+                </div>
+                <p className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors group-hover:text-primary">
+                  View {card.label.toLowerCase()}
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </p>
+              </Card>
             </Link>
-          ))}
-        </div>
-      </div>
+          </StaggerItem>
+        ))}
+      </Stagger>
 
       {/* Recent Reservations */}
       <div>
-        <h2 className="font-heading mb-4 text-lg font-semibold">Recent Reservations</h2>
+        <h2 className="mb-4 text-lg font-semibold">Recent Reservations</h2>
         {reservesQuery.isLoading ? (
-          <div className="glass-light rounded-2xl p-8 text-center">
-            <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#f79d00]" />
-          </div>
-        ) : reservesQuery.data?.data && reservesQuery.data.data.length > 0 ? (
-          <div className="glass-light rounded-2xl overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-white/[0.04] bg-white/[0.02]">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground/50">
-                    ID
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground/50">
-                    User
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground/50">
-                    Car
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground/50">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {reservesQuery.data.data.map((res) => (
-                  <tr
-                    key={res.id}
-                    className="border-b border-white/[0.03] transition-colors hover:bg-white/[0.02]"
-                  >
-                    <td className="px-4 py-3 text-sm text-foreground">
-                      {res.id.slice(0, 8)}...
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {res.userId.slice(0, 8)}...
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {res.carId.slice(0, 8)}...
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge
-                        variant={getReserveStatusVariant(res.status)}
-                        label={res.status}
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="glass mx-auto max-w-md rounded-2xl p-10 text-center">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f79d00]/10">
-              <CalendarDays className="h-6 w-6 text-[#f79d00]" />
+          <Card className="overflow-hidden p-4" aria-busy>
+            <div className="space-y-3">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <Skeleton key={i} className="h-6" />
+              ))}
             </div>
-            <h3 className="font-heading text-lg font-semibold">No reservations yet</h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Reservations will appear here once they are created.
-            </p>
-          </div>
+          </Card>
+        ) : reservesQuery.data?.data && reservesQuery.data.data.length > 0 ? (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th scope="col" className={headCell}>ID</th>
+                    <th scope="col" className={headCell}>User</th>
+                    <th scope="col" className={headCell}>Car</th>
+                    <th scope="col" className={headCell}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reservesQuery.data.data.map((res) => (
+                    <tr
+                      key={res.id}
+                      className="border-b border-border/60 transition-colors last:border-b-0 hover:bg-primary/5"
+                    >
+                      <td className="num px-4 py-3 text-sm text-foreground">
+                        {res.id.slice(0, 8)}...
+                      </td>
+                      <td className="num px-4 py-3 text-sm text-muted-foreground">
+                        {res.userId.slice(0, 8)}...
+                      </td>
+                      <td className="num px-4 py-3 text-sm text-muted-foreground">
+                        {res.carId.slice(0, 8)}...
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge
+                          variant={getReserveStatusVariant(res.status)}
+                          label={res.status}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ) : (
+          <EmptyState
+            icon={CalendarDays}
+            title="No reservations yet"
+            description="Reservations will appear here once they are created."
+          />
         )}
       </div>
     </div>

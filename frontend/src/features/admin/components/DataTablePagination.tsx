@@ -9,6 +9,9 @@ interface DataTablePaginationProps {
   onPageChange: (page: number) => void;
 }
 
+const navButton =
+  "flex h-9 w-9 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40";
+
 export function DataTablePagination({
   currentPage,
   totalPages,
@@ -22,26 +25,25 @@ export function DataTablePagination({
   if (totalCount === 0) return null;
 
   return (
-    <div className="flex items-center justify-between pt-4">
+    <nav
+      aria-label="Pagination"
+      className="flex flex-wrap items-center justify-between gap-3 pt-4"
+    >
       <p className="text-sm text-muted-foreground">
-        Showing{" "}
-        <span className="font-medium text-foreground">{startItem}</span>
+        Showing <span className="num font-medium text-foreground">{startItem}</span>
         {" - "}
-        <span className="font-medium text-foreground">{endItem}</span>
+        <span className="num font-medium text-foreground">{endItem}</span>
         {" of "}
-        <span className="font-medium text-foreground">{totalCount}</span>
+        <span className="num font-medium text-foreground">{totalCount}</span>
       </p>
 
       <div className="flex items-center gap-1">
         <button
+          type="button"
+          aria-label="Previous page"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage <= 1}
-          className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg transition-all",
-            currentPage <= 1
-              ? "cursor-not-allowed text-muted-foreground/30"
-              : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
-          )}
+          className={cn(navButton, "text-muted-foreground hover:bg-muted hover:text-foreground")}
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -50,19 +52,24 @@ export function DataTablePagination({
           page === "ellipsis" ? (
             <span
               key={`ellipsis-${index}`}
-              className="flex h-8 w-8 items-center justify-center text-sm text-muted-foreground"
+              aria-hidden
+              className="flex h-9 w-9 items-center justify-center text-sm text-muted-foreground"
             >
               ...
             </span>
           ) : (
             <button
               key={page}
+              type="button"
+              aria-label={`Page ${page}`}
+              aria-current={page === currentPage ? "page" : undefined}
               onClick={() => onPageChange(page)}
               className={cn(
-                "flex h-8 w-8 items-center justify-center rounded-lg text-sm font-medium transition-all",
+                navButton,
+                "num text-sm font-medium",
                 page === currentPage
-                  ? "bg-gradient-to-r from-[#f79d00] to-[#64f38c] text-[#0c0c14]"
-                  : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
+                  ? "bg-button-gradient text-primary-foreground shadow-glow"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
               {page}
@@ -71,19 +78,16 @@ export function DataTablePagination({
         )}
 
         <button
+          type="button"
+          aria-label="Next page"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages}
-          className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-lg transition-all",
-            currentPage >= totalPages
-              ? "cursor-not-allowed text-muted-foreground/30"
-              : "text-muted-foreground hover:bg-white/[0.06] hover:text-foreground",
-          )}
+          className={cn(navButton, "text-muted-foreground hover:bg-muted hover:text-foreground")}
         >
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
-    </div>
+    </nav>
   );
 }
 

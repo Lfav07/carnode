@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { Plus, Eye, Trash2, MapPin } from "lucide-react";
 import {
   useAdminStores,
   useAdminDeleteStore,
 } from "@/features/stores/hooks/storesAdminHooks";
 import { AdminPageHeader } from "../../components/AdminPageHeader";
+import { IconAction } from "../../components/AdminUi";
+import { ButtonLink } from "@/components/ui/button";
 import { DataTable } from "../../components/DataTable";
 import { SearchBar } from "../../components/SearchBar";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
@@ -71,24 +73,25 @@ export function AdminStoresListPage() {
       header: "Actions",
       render: (store: StoreResponse) => (
         <div className="flex items-center gap-2">
-          <button
+          <IconAction
+            label="View details"
             onClick={(e) => {
               e.stopPropagation();
               navigate(`/admin/stores/${store.id}`);
             }}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
           >
             <Eye className="h-4 w-4" />
-          </button>
-          <button
+          </IconAction>
+          <IconAction
+            label="Delete"
+            tone="danger"
             onClick={(e) => {
               e.stopPropagation();
               setDeleteTarget(store);
             }}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </IconAction>
         </div>
       ),
     },
@@ -100,13 +103,9 @@ export function AdminStoresListPage() {
         title="Stores Management"
         subtitle="Manage store locations"
         action={
-          <Link
-            to="/admin/stores/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f79d00] to-[#64f38c] px-6 py-3 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110"
-          >
-            <Plus className="h-4 w-4" />
+          <ButtonLink to="/admin/stores/new" leftIcon={<Plus className="h-4 w-4" />}>
             Add Store
-          </Link>
+          </ButtonLink>
         }
       />
 

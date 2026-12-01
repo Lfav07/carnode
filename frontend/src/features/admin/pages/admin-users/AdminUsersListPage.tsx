@@ -7,6 +7,7 @@ import {
   useAdminDeleteUser,
 } from "@/features/users/hooks/usersAdminHooks";
 import { AdminPageHeader } from "../../components/AdminPageHeader";
+import { IconAction } from "../../components/AdminUi";
 import { DataTable } from "../../components/DataTable";
 import { DataTablePagination } from "../../components/DataTablePagination";
 import { SearchBar } from "../../components/SearchBar";
@@ -107,24 +108,25 @@ export function AdminUsersListPage() {
       header: "Actions",
       render: (user: UserResponse) => (
         <div className="flex items-center gap-2">
-          <button
+          <IconAction
+            label="View details"
             onClick={(e) => {
               e.stopPropagation();
               navigate(`/admin/users/${user.id}`);
             }}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
           >
             <Eye className="h-4 w-4" />
-          </button>
-          <button
+          </IconAction>
+          <IconAction
+            label="Delete"
+            tone="danger"
             onClick={(e) => {
               e.stopPropagation();
               setDeleteTarget(user);
             }}
-            className="rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-400"
           >
             <Trash2 className="h-4 w-4" />
-          </button>
+          </IconAction>
         </div>
       ),
     },

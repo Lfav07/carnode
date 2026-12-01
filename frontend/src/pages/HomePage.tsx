@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router";
+import { motion } from "motion/react";
 import {
   ArrowRight,
   Shield,
@@ -8,386 +8,341 @@ import {
   Wrench,
   Users,
   Settings2,
-  Star,
+  Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DURATION, EASE, staggerContainer } from "@/lib/motion";
+import { ButtonLink } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { SearchBookingForm } from "@/features/home/components/SearchBookingForm";
-
-/* ------------------------------------------------------------------ */
-/*  Scroll-reveal hook                                                 */
-/* ------------------------------------------------------------------ */
-function useReveal(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          obs.unobserve(el);
-        }
-      },
-      { threshold },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-
-  return { ref, visible };
-}
+import { Kicker } from "@/shared/components/PageHeader";
+import { Reveal, Stagger, StaggerItem } from "@/shared/components/Reveal";
+import { CountUp } from "@/shared/components/CountUp";
+import { getCategoryStyle } from "@/shared/config/categories";
 
 /* ------------------------------------------------------------------ */
 /*  Data                                                               */
 /* ------------------------------------------------------------------ */
-const benefits = [
+interface Benefit {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  tile: string;
+  span: string;
+}
+
+const benefits: Benefit[] = [
   {
     icon: Shield,
     title: "Flexible Rentals",
-    description: "Choose the rental period that works for you — hours, days, or weeks.",
+    description:
+      "Choose the rental period that works for you — hours, days, or weeks.",
+    tile: "bg-primary/12 text-primary",
+    span: "lg:col-span-2",
   },
   {
     icon: Globe,
     title: "Multiple Locations",
     description: "Pick up your car from convenient Carnode stores across the city.",
+    tile: "bg-accent/15 text-accent",
+    span: "",
   },
   {
     icon: Zap,
     title: "Easy Booking",
     description: "Reserve your car through a seamless, frictionless process.",
+    tile: "bg-highlight/15 text-highlight",
+    span: "",
   },
   {
     icon: Wrench,
     title: "Reliable Fleet",
-    description: "Access a maintained and reliable fleet, always ready for the road.",
+    description:
+      "Access a maintained and reliable fleet, always ready for the road.",
+    tile: "bg-success/15 text-success",
+    span: "lg:col-span-2",
   },
-] as const;
+];
 
 const carGroups = [
-  {
-    name: "Economy",
-    tagline: "Smart & efficient",
-    seats: 5,
-    transmission: "Automatic",
-    price: "29",
-    accent: "from-emerald-500/20 to-teal-600/20",
-    badge: "bg-emerald-500/15 text-emerald-400",
-  },
-  {
-    name: "SUV",
-    tagline: "Adventure ready",
-    seats: 7,
-    transmission: "Automatic",
-    price: "55",
-    accent: "from-amber-500/20 to-orange-600/20",
-    badge: "bg-amber-500/15 text-amber-400",
-  },
-  {
-    name: "Luxury",
-    tagline: "Travel in style",
-    seats: 5,
-    transmission: "Automatic",
-    price: "89",
-    accent: "from-purple-500/20 to-fuchsia-600/20",
-    badge: "bg-purple-500/15 text-purple-400",
-  },
-  {
-    name: "Compact",
-    tagline: "City explorer",
-    seats: 5,
-    transmission: "Manual",
-    price: "24",
-    accent: "from-sky-500/20 to-blue-600/20",
-    badge: "bg-sky-500/15 text-sky-400",
-  },
+  { key: "ECONOMY", seats: 5, transmission: "Automatic", price: "29" },
+  { key: "SUV", seats: 7, transmission: "Automatic", price: "55" },
+  { key: "LUXURY", seats: 5, transmission: "Automatic", price: "89" },
+  { key: "COMPACT", seats: 5, transmission: "Manual", price: "24" },
 ] as const;
+
+const stats = [
+  { value: 6, suffix: "", label: "Car categories" },
+  { value: 24, suffix: "/7", label: "Online booking" },
+  { value: 100, suffix: "%", label: "Digital process" },
+];
+
+const heroWords = ["Drive", "the"];
+
+const wordVariants = {
+  hidden: { opacity: 0, y: 28 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: DURATION.slow, ease: EASE },
+  },
+};
 
 /* ------------------------------------------------------------------ */
 /*  HomePage                                                           */
 /* ------------------------------------------------------------------ */
 export function HomePage() {
-  const heroRef = useRef<HTMLDivElement>(null);
-  const { ref: benefitsRef, visible: benefitsVisible } = useReveal();
-  const { ref: carsRef, visible: carsVisible } = useReveal();
-  const { ref: ctaRef, visible: ctaVisible } = useReveal();
-
-  /* Track mouse for glow effect */
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      document.documentElement.style.setProperty(
-        "--mouse-x",
-        `${e.clientX}px`,
-      );
-      document.documentElement.style.setProperty(
-        "--mouse-y",
-        `${e.clientY}px`,
-      );
-    };
-    window.addEventListener("mousemove", handler);
-    return () => window.removeEventListener("mousemove", handler);
-  }, []);
-
   return (
     <div className="flex flex-col">
       {/* ============================================================ */}
       {/*  HERO                                                        */}
       {/* ============================================================ */}
-      <section
-        ref={heroRef}
-        className="grain relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden px-6 pt-24 pb-20"
-      >
-        {/* Decorative orbs */}
-        <div className="pointer-events-none absolute top-1/4 left-1/4 h-[500px] w-[500px] rounded-full bg-[#f79d00]/5 blur-[120px]" />
-        <div className="pointer-events-none absolute right-1/4 bottom-1/4 h-[400px] w-[400px] rounded-full bg-[#64f38c]/4 blur-[100px]" />
-
-        {/* Diagonal accent line */}
-        <div className="pointer-events-none absolute top-0 right-0 h-full w-px rotate-12 bg-gradient-to-b from-transparent via-[#f79d00]/10 to-transparent" />
+      <section className="grain relative isolate flex flex-col items-center overflow-hidden px-6 pt-14 pb-24 sm:pt-20">
+        {/* Drifting aurora blobs */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute top-0 left-[8%] h-[520px] w-[520px] animate-aurora-drift rounded-full bg-primary/15 blur-[120px] will-change-transform dark:bg-primary/20" />
+          <div className="absolute top-1/4 right-[6%] h-[420px] w-[420px] animate-aurora-drift-slow rounded-full bg-accent/10 blur-[110px] will-change-transform dark:bg-accent/12" />
+          <div className="absolute bottom-0 left-1/3 h-[320px] w-[320px] animate-aurora-drift rounded-full bg-highlight/10 blur-[110px] will-change-transform" />
+        </div>
 
         <div className="relative z-10 mx-auto max-w-4xl text-center">
-          <p className="reveal font-heading mb-6 text-sm font-semibold uppercase tracking-[0.3em] text-[#f79d00]/80">
-            Premium Car Rental
-          </p>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: EASE }}
+          >
+            <Kicker>
+              <Sparkles className="h-3 w-3" />
+              Premium car rental
+            </Kicker>
+          </motion.div>
 
-          <h1 className="reveal reveal-delay-1 font-heading text-5xl leading-[1.05] font-extrabold tracking-tight sm:text-6xl md:text-7xl lg:text-8xl">
-            Drive the
-            <br />
-            <span className="text-gradient">moment.</span>
-          </h1>
+          <motion.h1
+            variants={staggerContainer(0.09, 0.1)}
+            initial="hidden"
+            animate="visible"
+            className="mt-7 text-5xl leading-[1.04] font-extrabold tracking-tight sm:text-6xl lg:text-7xl"
+          >
+            {heroWords.map((word) => (
+              <motion.span
+                key={word}
+                variants={wordVariants}
+                className="mr-[0.25em] inline-block"
+              >
+                {word}
+              </motion.span>
+            ))}
+            <motion.span variants={wordVariants} className="text-gradient inline-block pb-1">
+              moment.
+            </motion.span>
+          </motion.h1>
 
-          <p className="reveal reveal-delay-2 mx-auto mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground">
-            Rent the perfect car for any occasion. Choose your location, pick a
-            date, and get on the road in minutes.
-          </p>
+          <Reveal immediate delay={0.35}>
+            <p className="mx-auto mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground">
+              Rent the perfect car for any occasion. Choose your location, pick
+              a date, and get on the road in minutes.
+            </p>
+          </Reveal>
         </div>
 
         {/* ---- Search Panel ---- */}
-        <div className="reveal reveal-delay-3 relative z-10 mt-14 w-full max-w-3xl">
+        <Reveal immediate delay={0.5} className="relative z-10 mt-12 w-full max-w-3xl">
           <SearchBookingForm />
-        </div>
+        </Reveal>
+
+        {/* ---- Trust row ---- */}
+        <Reveal immediate delay={0.7} className="relative z-10 mt-14 w-full max-w-3xl">
+          <dl className="grid grid-cols-3 divide-x divide-border">
+            {stats.map((s) => (
+              <div key={s.label} className="px-4 text-center">
+                <dt className="sr-only">{s.label}</dt>
+                <dd>
+                  <CountUp
+                    value={s.value}
+                    suffix={s.suffix}
+                    className="num text-3xl font-bold text-foreground sm:text-4xl"
+                  />
+                  <p aria-hidden className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                    {s.label}
+                  </p>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Reveal>
       </section>
 
       {/* ============================================================ */}
-      {/*  BENEFITS                                                     */}
+      {/*  BENEFITS (bento)                                             */}
       {/* ============================================================ */}
-      <section ref={benefitsRef} className="relative px-6 py-24">
+      <section className="relative px-6 py-24">
         <div className="mx-auto max-w-7xl">
-          <div
-            className={cn(
-              "transition-all duration-700",
-              benefitsVisible
-                ? "translate-y-0 opacity-100"
-                : "translate-y-8 opacity-0",
-            )}
-          >
-            <p className="font-heading mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-[#f79d00]/70">
-              Why Carnode
-            </p>
-            <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+          <Reveal>
+            <Kicker>Why Carnode</Kicker>
+            <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
               Built for the road.
             </h2>
-          </div>
+          </Reveal>
 
-          <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {benefits.map((b, i) => {
+          <Stagger className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {benefits.map((b) => {
               const Icon = b.icon;
               return (
-                <div
-                  key={b.title}
-                  className={cn(
-                    "glass-light hover-glow group rounded-2xl p-7 transition-all duration-500 hover:border-white/10",
-                    benefitsVisible
-                      ? "translate-y-0 opacity-100"
-                      : "translate-y-8 opacity-0",
-                  )}
-                  style={{
-                    transitionDelay: benefitsVisible ? `${150 + i * 100}ms` : "0ms",
-                  }}
-                >
-                  <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#f79d00]/15 to-[#64f38c]/10">
-                    <Icon className="h-5 w-5 text-[#f79d00]" />
-                  </div>
-                  <h3 className="font-heading text-base font-semibold">
-                    {b.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">
-                    {b.description}
-                  </p>
-                </div>
+                <StaggerItem key={b.title} className={b.span}>
+                  <Card interactive className="h-full p-7">
+                    <div
+                      className={cn(
+                        "mb-6 flex h-12 w-12 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3",
+                        b.tile,
+                      )}
+                    >
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <h3 className="text-lg font-semibold">{b.title}</h3>
+                    <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                      {b.description}
+                    </p>
+                  </Card>
+                </StaggerItem>
               );
             })}
-          </div>
+          </Stagger>
         </div>
       </section>
 
-      {/* Accent line */}
       <div className="accent-line mx-auto w-full max-w-5xl" />
 
       {/* ============================================================ */}
       {/*  MEET OUR CARS                                                */}
       {/* ============================================================ */}
-      <section ref={carsRef} className="relative px-6 py-24">
-        <div className="mx-auto max-w-7xl">
-          <div
-            className={cn(
-              "transition-all duration-700",
-              carsVisible
-                ? "translate-y-0 opacity-100"
-                : "translate-y-8 opacity-0",
-            )}
-          >
-            <p className="font-heading mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-[#64f38c]/70">
-              Our Fleet
-            </p>
-            <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
-              Meet our cars.
-            </h2>
-          </div>
-
-          <div className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {carGroups.map((car, i) => (
-              <Link
-                key={car.name}
-                to="/cars"
-                className={cn(
-                  "group glass-light hover-glow relative flex flex-col overflow-hidden rounded-2xl transition-all duration-500 hover:-translate-y-1 hover:border-white/10 hover:shadow-2xl hover:shadow-black/30",
-                  carsVisible
-                    ? "translate-y-0 opacity-100"
-                    : "translate-y-8 opacity-0",
-                )}
-                style={{
-                  transitionDelay: carsVisible ? `${150 + i * 100}ms` : "0ms",
-                }}
-              >
-                {/* Card visual area */}
-                <div
-                  className={cn(
-                    "relative flex h-48 items-end bg-gradient-to-br p-5",
-                    car.accent,
-                  )}
-                >
-                  {/* Decorative geometric shapes */}
-                  <div className="absolute top-4 right-4 h-16 w-16 rounded-full border border-white/[0.06]" />
-                  <div className="absolute top-8 right-8 h-8 w-8 rounded-full border border-white/[0.04]" />
-
-                  {/* Category badge */}
-                  <span
-                    className={cn(
-                      "relative z-10 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-sm",
-                      car.badge,
-                    )}
-                  >
-                    {car.name}
-                  </span>
-                </div>
-
-                {/* Card content */}
-                <div className="flex flex-1 flex-col p-5">
-                  <p className="text-xs text-muted-foreground/60">
-                    {car.tagline}
-                  </p>
-
-                  <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
-                      {car.seats}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Settings2 className="h-3.5 w-3.5" />
-                      {car.transmission}
-                    </span>
-                  </div>
-
-                  <div className="mt-auto flex items-end justify-between pt-5">
-                    <div>
-                      <span className="text-xs text-muted-foreground/50">
-                        from
-                      </span>
-                      <p className="font-heading text-2xl font-bold">
-                        ${car.price}
-                        <span className="text-xs font-normal text-muted-foreground/50">
-                          {" "}
-                          /day
-                        </span>
-                      </p>
-                    </div>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-muted-foreground transition-all duration-300 group-hover:border-[#f79d00]/40 group-hover:text-[#f79d00]">
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-
-          <div
-            className={cn(
-              "mt-12 text-center transition-all duration-700",
-              carsVisible
-                ? "translate-y-0 opacity-100"
-                : "translate-y-4 opacity-0",
-            )}
-            style={{ transitionDelay: carsVisible ? "600ms" : "0ms" }}
-          >
-            <Link
+      <section className="relative py-24">
+        <div className="mx-auto max-w-7xl px-6">
+          <Reveal className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <Kicker>Our fleet</Kicker>
+              <h2 className="mt-4 text-3xl font-bold tracking-tight sm:text-4xl">
+                Meet our cars.
+              </h2>
+            </div>
+            <ButtonLink
               to="/cars"
-              className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-6 py-3 font-heading text-sm font-semibold transition-all duration-300 hover:border-[#f79d00]/30 hover:bg-[#f79d00]/5 hover:text-[#f79d00]"
+              variant="outline"
+              rightIcon={<ArrowRight className="h-4 w-4" />}
             >
-              View All Car Groups
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
-            </Link>
-          </div>
+              View all car groups
+            </ButtonLink>
+          </Reveal>
         </div>
+
+        <Reveal delay={0.1} className="mt-12">
+          <div className="snap-row flex gap-5 overflow-x-auto px-6 pb-6 [scroll-padding-inline:1.5rem] lg:mx-auto lg:max-w-7xl lg:overflow-visible">
+            {carGroups.map((car) => {
+              const cat = getCategoryStyle(car.key);
+              return (
+                <Link
+                  key={car.key}
+                  to="/cars"
+                  className="group block w-72 shrink-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring lg:w-auto lg:flex-1"
+                >
+                  <Card interactive className="flex h-full flex-col overflow-hidden">
+                    <div
+                      className={cn(
+                        "relative flex h-44 items-end bg-linear-to-br p-5",
+                        cat.gradient,
+                      )}
+                    >
+                      <div className="absolute top-4 right-4 h-16 w-16 rounded-full border border-foreground/10 transition-transform duration-500 group-hover:scale-125" />
+                      <div className="absolute top-8 right-8 h-8 w-8 rounded-full border border-foreground/10" />
+                      <span
+                        className={cn(
+                          "relative z-10 rounded-full px-3 py-1 text-xs font-semibold backdrop-blur-sm",
+                          cat.badge,
+                        )}
+                      >
+                        {cat.label}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-1 flex-col p-5">
+                      <p className="text-sm text-muted-foreground">{cat.tagline}</p>
+
+                      <div className="mt-4 flex items-center gap-4 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-1.5">
+                          <Users className="h-3.5 w-3.5" />
+                          {car.seats}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Settings2 className="h-3.5 w-3.5" />
+                          {car.transmission}
+                        </span>
+                      </div>
+
+                      <div className="mt-auto flex items-end justify-between pt-6">
+                        <div>
+                          <span className="text-xs text-muted-foreground">from</span>
+                          <p className="num text-2xl font-bold">
+                            ${car.price}
+                            <span className="ml-1 text-xs font-normal text-muted-foreground">
+                              /day
+                            </span>
+                          </p>
+                        </div>
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border text-muted-foreground transition-all duration-300 group-hover:border-primary/40 group-hover:bg-primary/10 group-hover:text-primary">
+                          <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </span>
+                      </div>
+                    </div>
+                  </Card>
+                </Link>
+              );
+            })}
+          </div>
+        </Reveal>
       </section>
 
       {/* ============================================================ */}
       {/*  CTA                                                          */}
       {/* ============================================================ */}
-      <section ref={ctaRef} className="relative px-6 py-24">
-        <div
-          className={cn(
-            "glass mx-auto max-w-5xl overflow-hidden rounded-3xl p-12 text-center sm:p-16 transition-all duration-700",
-            ctaVisible
-              ? "translate-y-0 opacity-100 scale-100"
-              : "translate-y-8 opacity-0 scale-95",
-          )}
-        >
-          {/* Background glow */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-3xl">
-            <div className="absolute -top-20 left-1/2 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#f79d00]/5 blur-[80px]" />
-          </div>
-
-          <div className="relative z-10">
-            <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f79d00]/20 to-[#64f38c]/10">
-              <Star className="h-6 w-6 text-[#f79d00]" />
+      <section className="relative px-6 pb-24">
+        <Reveal>
+          <div className="bg-button-gradient relative mx-auto max-w-5xl overflow-hidden rounded-3xl p-10 text-center text-primary-foreground shadow-glow sm:p-16">
+            <div aria-hidden className="pointer-events-none absolute inset-0">
+              <div className="absolute -top-24 -left-16 h-72 w-72 animate-aurora-drift rounded-full bg-accent/40 blur-[90px]" />
+              <div className="absolute -right-10 -bottom-24 h-72 w-72 animate-aurora-drift-slow rounded-full bg-highlight/35 blur-[90px]" />
             </div>
 
-            <h2 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
-              Ready to hit the road?
-            </h2>
-            <p className="mx-auto mt-4 max-w-md text-muted-foreground">
-              Start your journey with Carnode. Find the perfect car for your next
-              adventure.
-            </p>
+            <div className="relative z-10">
+              <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                Ready to hit the road?
+              </h2>
+              <p className="mx-auto mt-4 max-w-md text-primary-foreground/85">
+                Start your journey with Carnode. Find the perfect car for your
+                next adventure.
+              </p>
 
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Link
-                to="/cars"
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f79d00] to-[#64f38c] px-7 py-3.5 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all duration-300 hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110"
-              >
-                Browse Cars
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/stores"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-7 py-3.5 font-heading text-sm font-semibold transition-all duration-300 hover:border-white/20 hover:bg-white/[0.06]"
-              >
-                Find a Store
-              </Link>
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <ButtonLink
+                  to="/cars"
+                  size="lg"
+                  variant="secondary"
+                  className="border-transparent bg-primary-foreground text-primary hover:bg-primary-foreground/90"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                >
+                  Browse Cars
+                </ButtonLink>
+                <ButtonLink
+                  to="/stores"
+                  size="lg"
+                  variant="outline"
+                  className="border-primary-foreground/40 text-primary-foreground hover:border-primary-foreground/70 hover:bg-primary-foreground/10"
+                >
+                  Find a Store
+                </ButtonLink>
+              </div>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
     </div>
   );

@@ -1,6 +1,7 @@
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
+import type { BadgeVariant } from "@/components/ui/badge-variants";
 
-type BadgeVariant =
+type StatusVariant =
   | "available"
   | "rented"
   | "maintenance"
@@ -13,32 +14,27 @@ type BadgeVariant =
   | "default";
 
 interface StatusBadgeProps {
-  variant: BadgeVariant;
+  variant: StatusVariant;
   label: string;
 }
 
-const variantClasses: Record<BadgeVariant, string> = {
-  available: "bg-emerald-500/15 text-emerald-400",
-  active: "bg-emerald-500/15 text-emerald-400",
-  rented: "bg-sky-500/15 text-sky-400",
-  confirmed: "bg-sky-500/15 text-sky-400",
-  maintenance: "bg-amber-500/15 text-amber-400",
-  pending: "bg-amber-500/15 text-amber-400",
-  deleted: "bg-red-500/15 text-red-400",
-  cancelled: "bg-red-500/15 text-red-400",
-  completed: "bg-muted text-muted-foreground",
-  default: "bg-white/10 text-muted-foreground",
+const variantMap: Record<StatusVariant, BadgeVariant> = {
+  available: "success",
+  active: "success",
+  rented: "info",
+  confirmed: "info",
+  maintenance: "warning",
+  pending: "warning",
+  deleted: "danger",
+  cancelled: "danger",
+  completed: "neutral",
+  default: "neutral",
 };
 
 export function StatusBadge({ variant, label }: StatusBadgeProps) {
   return (
-    <span
-      className={cn(
-        "rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
-        variantClasses[variant],
-      )}
-    >
+    <Badge variant={variantMap[variant]} size="sm" dot>
       {label}
-    </span>
+    </Badge>
   );
 }

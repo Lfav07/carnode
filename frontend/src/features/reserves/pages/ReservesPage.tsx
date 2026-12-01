@@ -1,15 +1,53 @@
-import { useState } from "react";
-import { Loader2, CalendarDays, AlertTriangle } from "lucide-react";
+import { useMemo, useState } from "react";
+import { motion } from "motion/react";
+import { AlertTriangle, CalendarDays } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { spring } from "@/lib/motion";
+import { ButtonLink } from "@/components/ui/button";
+import { PageShell } from "@/shared/components/PageShell";
+import { PageHeader } from "@/shared/components/PageHeader";
+import { Stagger, StaggerItem } from "@/shared/components/Reveal";
+import {
+  CardGridSkeleton,
+  EmptyState,
+  ErrorState,
+} from "@/shared/components/states";
 import { useReserves, useCancelReserve } from "../hooks/reservesHooks";
 import { ReservationCard } from "../components/ReservationCard";
+import type { ReserveStatus } from "../types";
+
+type TabKey = "all" | "upcoming" | "past" | "cancelled";
+
+const TABS: { key: TabKey; label: string; statuses?: ReserveStatus[] }[] = [
+  { key: "all", label: "All" },
+  { key: "upcoming", label: "Upcoming", statuses: ["PENDING", "CONFIRMED", "ACTIVE"] },
+  { key: "past", label: "Past", statuses: ["COMPLETED"] },
+  { key: "cancelled", label: "Cancelled", statuses: ["CANCELLED"] },
+];
 
 export function ReservesPage() {
   const { data, isLoading, error } = useReserves();
   const cancelReserve = useCancelReserve();
   const [cancellingId, setCancellingId] = useState<string | null>(null);
+  const [tab, setTab] = useState<TabKey>("all");
 
-  const reservations = data ?? [];
+  const reservations = useMemo(() => data ?? [], [data]);
   const hasReservations = reservations.length > 0;
+
+  const counts = useMemo(() => {
+    const result = {} as Record<TabKey, number>;
+    for (const t of TABS) {
+      result[t.key] = t.statuses
+        ? reservations.filter((r) => t.statuses!.includes(r.status)).length
+        : reservations.length;
+    }
+    return result;
+  }, [reservations]);
+
+  const activeStatuses = TABS.find((t) => t.key === tab)?.statuses;
+  const visible = activeStatuses
+    ? reservations.filter((r) => activeStatuses.includes(r.status))
+    : reservations;
 
   function handleCancel(id: string) {
     setCancellingId(id);
@@ -21,91 +59,100 @@ export function ReservesPage() {
   }
 
   return (
-    <div className="app-page grain relative">
-      {/* Decorative orbs */}
-      <div className="pointer-events-none absolute top-20 left-1/3 h-[400px] w-[400px] rounded-full bg-[#f79d00]/4 blur-[120px]" />
-      <div className="pointer-events-none absolute right-1/4 bottom-40 h-[300px] w-[300px] rounded-full bg-[#64f38c]/3 blur-[100px]" />
+    <PageShell>
+      <PageHeader
+        kicker="Your bookings"
+        title="My"
+        accent="reservations."
+        description="View and manage all your car reservations in one place. Track upcoming trips and review past bookings."
+      />
 
-      {/* Diagonal accent line */}
-      <div className="pointer-events-none absolute top-0 right-0 h-full w-px rotate-12 bg-gradient-to-b from-transparent via-[#f79d00]/8 to-transparent" />
+      {isLoading && <CardGridSkeleton count={6} className="xl:grid-cols-3" />}
 
-      <div className="relative z-10 mx-auto max-w-7xl px-6 pt-28 pb-24">
-        {/* Page header */}
-        <div className="reveal mb-16">
-          <p className="font-heading mb-4 text-sm font-semibold uppercase tracking-[0.3em] text-[#f79d00]/70">
-            Your Bookings
-          </p>
-          <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl">
-            My{" "}
-            <span className="text-gradient">reservations.</span>
-          </h1>
-          <p className="mt-5 max-w-lg text-muted-foreground">
-            View and manage all your car reservations in one place. Track
-            upcoming trips and review past bookings.
-          </p>
-        </div>
+      {error && (
+        <ErrorState
+          icon={AlertTriangle}
+          title="Unable to load reservations"
+          description="Something went wrong while fetching your bookings. Please try again later."
+        />
+      )}
 
-        {/* Loading state */}
-        {isLoading && (
-          <div className="flex flex-col items-center justify-center py-32">
-            <div className="relative">
-              <Loader2 className="h-10 w-10 animate-spin text-[#f79d00]" />
-              <div className="absolute inset-0 animate-ping rounded-full bg-[#f79d00]/10" />
-            </div>
-            <p className="mt-6 font-heading text-sm font-medium text-muted-foreground">
-              Loading your reservations...
-            </p>
+      {!isLoading && !error && !hasReservations && (
+        <EmptyState
+          icon={CalendarDays}
+          title="No reservations yet"
+          description="You haven't made any reservations. Browse our fleet and book your first ride!"
+          action={<ButtonLink to="/cars">Browse cars</ButtonLink>}
+        />
+      )}
+
+      {!isLoading && !error && hasReservations && (
+        <>
+          <div
+            role="tablist"
+            aria-label="Filter reservations"
+            className="mb-10 inline-flex flex-wrap gap-1 rounded-2xl border border-border bg-card/60 p-1"
+          >
+            {TABS.map((t) => {
+              const active = t.key === tab;
+              return (
+                <button
+                  key={t.key}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  onClick={() => setTab(t.key)}
+                  className={cn(
+                    "relative rounded-xl px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="reserves-tab"
+                      transition={spring.snappy}
+                      className="absolute inset-0 rounded-xl bg-muted"
+                    />
+                  )}
+                  <span className="relative flex items-center gap-2">
+                    {t.label}
+                    <span className="num text-xs text-muted-foreground">
+                      {counts[t.key]}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
-        )}
 
-        {/* Error state */}
-        {error && (
-          <div className="glass mx-auto max-w-md rounded-2xl p-10 text-center">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-red-500/10">
-              <AlertTriangle className="h-6 w-6 text-red-400" />
-            </div>
-            <h3 className="font-heading text-lg font-semibold">
-              Unable to load reservations
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Something went wrong while fetching your bookings. Please try
-              again later.
-            </p>
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!isLoading && !error && !hasReservations && (
-          <div className="glass mx-auto max-w-md rounded-2xl p-10 text-center">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f79d00]/10">
-              <CalendarDays className="h-6 w-6 text-[#f79d00]" />
-            </div>
-            <h3 className="font-heading text-lg font-semibold">
-              No reservations yet
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              You haven&apos;t made any reservations. Browse our fleet and book
-              your first ride!
-            </p>
-          </div>
-        )}
-
-        {/* Reservations grid */}
-        {!isLoading && !error && hasReservations && (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {reservations.map((reservation, i) => (
-              <ReservationCard
-                key={reservation.id}
-                reservation={reservation}
-                index={i}
-                visible
-                onCancel={handleCancel}
-                isCancelling={cancellingId === reservation.id}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+          {visible.length === 0 ? (
+            <EmptyState
+              icon={CalendarDays}
+              title="Nothing here"
+              description="No reservations match this filter."
+            />
+          ) : (
+            <Stagger
+              key={tab}
+              immediate
+              stagger={0.06}
+              className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {visible.map((reservation) => (
+                <StaggerItem key={reservation.id} className="h-full">
+                  <ReservationCard
+                    reservation={reservation}
+                    onCancel={handleCancel}
+                    isCancelling={cancellingId === reservation.id}
+                  />
+                </StaggerItem>
+              ))}
+            </Stagger>
+          )}
+        </>
+      )}
+    </PageShell>
   );
 }

@@ -1,12 +1,26 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { X, Loader2, CheckCircle2, AlertCircle, MapPin, Calendar, Clock } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { AlertCircle, ArrowRight, Calendar, Clock, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EASE } from "@/lib/motion";
 import { useAuth } from "@/features/auth/AuthProvider";
 import { useCreateReserve } from "@/features/reserves/hooks/reservesHooks";
 import { useQuery } from "@tanstack/react-query";
 import { getStores } from "@/features/stores/api/storesApi";
 import type { CarUserResponse } from "@/features/cars/types";
+import { formatBrand, getBrandMonogram } from "@/features/cars/brandLogos";
+import { getCategoryStyle } from "@/shared/config/categories";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface BookingConfirmationModalProps {
   car: CarUserResponse;
@@ -14,6 +28,56 @@ interface BookingConfirmationModalProps {
   pickupDate: string;
   returnDate: string;
   onClose: () => void;
+}
+
+const stateMotion = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -10 },
+  transition: { duration: 0.2, ease: EASE },
+};
+
+function formatDay(d: Date) {
+  return d.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function formatClock(d: Date) {
+  return d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+}
+
+function AnimatedCheck() {
+  return (
+    <motion.svg
+      viewBox="0 0 52 52"
+      className="mx-auto mb-5 h-16 w-16 text-success"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={3}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <motion.circle
+        cx="26"
+        cy="26"
+        r="23"
+        initial={{ pathLength: 0, opacity: 0 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: 0.6, ease: EASE }}
+      />
+      <motion.path
+        d="M15 27.5l8 8 15-17"
+        initial={{ pathLength: 0 }}
+        animate={{ pathLength: 1 }}
+        transition={{ duration: 0.4, ease: EASE, delay: 0.45 }}
+      />
+    </motion.svg>
+  );
 }
 
 export function BookingConfirmationModal({
@@ -26,6 +90,9 @@ export function BookingConfirmationModal({
   const navigate = useNavigate();
   const { isAuthenticated, login } = useAuth();
   const createReserve = useCreateReserve();
+  // Local open state lets the dialog play its exit transition before the
+  // parent unmounts it (onClose is invoked once the transition completes).
+  const [open, setOpen] = useState(true);
 
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -37,6 +104,7 @@ export function BookingConfirmationModal({
   });
 
   const store = stores?.find((s) => s.id === storeId);
+  const cat = getCategoryStyle(car.category);
 
   const pickup = new Date(pickupDate);
   const ret = new Date(returnDate);
@@ -72,184 +140,157 @@ export function BookingConfirmationModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen) onClose();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Confirm Reservation</DialogTitle>
+          <DialogDescription>
+            Review your trip details before booking.
+          </DialogDescription>
+        </DialogHeader>
 
-      {/* Modal */}
-      <div className="relative z-10 w-full max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-[#14141f] shadow-2xl shadow-black/40">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-6 py-4">
-          <h2 className="font-heading text-lg font-semibold">
-            Confirm Reservation
-          </h2>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-muted-foreground/60 transition-colors hover:bg-white/[0.05] hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="px-6 py-5">
-          {status === "success" ? (
-            <div className="py-8 text-center">
-              <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-[#64f38c]" />
-              <h3 className="font-heading text-xl font-semibold">
-                Reservation Confirmed!
-              </h3>
-              <p className="mt-2 text-sm text-muted-foreground/60">
-                Your reservation has been created successfully.
-              </p>
-              <button
-                onClick={() => navigate("/reserves")}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f79d00] to-[#64f38c] px-6 py-3 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all duration-300 hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110"
-              >
-                View My Reservations
-              </button>
-            </div>
-          ) : status === "error" ? (
-            <div className="py-8 text-center">
-              <AlertCircle className="mx-auto mb-4 h-12 w-12 text-red-400" />
-              <h3 className="font-heading text-xl font-semibold">
-                Reservation Failed
-              </h3>
-              <p className="mt-2 text-sm text-red-400/80">{errorMessage}</p>
-              <button
-                onClick={() => setStatus("idle")}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-white/[0.05] px-6 py-3 text-sm font-medium transition-colors hover:bg-white/[0.08]"
-              >
-                Try Again
-              </button>
-            </div>
-          ) : (
-            <>
-              {/* Car details */}
-              <div className="mb-5 flex items-center gap-4 rounded-xl bg-white/[0.03] p-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-gradient-to-br from-white/[0.06] to-white/[0.02] font-heading text-lg font-bold text-white/20">
-                  {car.brand[0]}
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground/50">
-                    {car.brand.replace("_", " ")}
-                  </p>
-                  <p className="font-heading text-base font-semibold">
-                    {car.model} ({car.year})
-                  </p>
-                  <p className="text-xs text-muted-foreground/50">
-                    {car.category}
-                  </p>
-                </div>
-              </div>
-
-              {/* Reservation details */}
-              <div className="space-y-3">
-                {/* Store */}
-                <div className="flex items-center gap-3 text-sm">
-                  <MapPin className="h-4 w-4 shrink-0 text-[#f79d00]" />
+        <DialogBody>
+          <AnimatePresence mode="wait" initial={false}>
+            {status === "success" ? (
+              <motion.div key="success" {...stateMotion} className="py-6 text-center">
+                <AnimatedCheck />
+                <h3 className="text-xl font-semibold">Reservation Confirmed!</h3>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  Your reservation has been created successfully.
+                </p>
+                <Button
+                  className="mt-6"
+                  rightIcon={<ArrowRight className="h-4 w-4" />}
+                  onClick={() => navigate("/reserves")}
+                >
+                  View My Reservations
+                </Button>
+              </motion.div>
+            ) : status === "error" ? (
+              <motion.div key="error" {...stateMotion} className="py-6 text-center">
+                <AlertCircle className="mx-auto mb-4 h-14 w-14 text-destructive" />
+                <h3 className="text-xl font-semibold">Reservation Failed</h3>
+                <p className="mt-2 text-sm text-destructive/90">{errorMessage}</p>
+                <Button
+                  variant="secondary"
+                  className="mt-6"
+                  onClick={() => setStatus("idle")}
+                >
+                  Try Again
+                </Button>
+              </motion.div>
+            ) : (
+              <motion.div key="details" {...stateMotion}>
+                {/* Car details */}
+                <div className="mb-5 flex items-center gap-4 rounded-xl bg-muted/60 p-4">
+                  <div
+                    className={cn(
+                      "flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-linear-to-br font-heading text-lg font-extrabold",
+                      cat.gradient,
+                      cat.text,
+                    )}
+                  >
+                    {getBrandMonogram(car.brand)}
+                  </div>
                   <div>
-                    <p className="text-muted-foreground/60">Pickup & Return</p>
-                    <p className="font-medium">
-                      {store
-                        ? `${store.location.name}, ${store.location.city}`
-                        : "Loading..."}
+                    <p className="text-xs text-muted-foreground">
+                      {formatBrand(car.brand)}
                     </p>
+                    <p className="font-heading text-base font-semibold">
+                      {car.model} <span className="num font-medium">({car.year})</span>
+                    </p>
+                    <p className="text-xs text-muted-foreground">{car.category}</p>
                   </div>
                 </div>
 
-                {/* Pickup */}
-                <div className="flex items-center gap-3 text-sm">
-                  <Calendar className="h-4 w-4 shrink-0 text-[#64f38c]" />
-                  <div>
-                    <p className="text-muted-foreground/60">Pickup</p>
-                    <p className="font-medium">
-                      {pickup.toLocaleDateString("en-US", {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}{" "}
-                      at{" "}
-                      {pickup.toLocaleTimeString("en-US", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </p>
+                {/* Reservation details */}
+                <dl className="space-y-3">
+                  <div className="flex items-center gap-3 text-sm">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <MapPin className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Pickup &amp; Return</dt>
+                      <dd className="font-medium">
+                        {store
+                          ? `${store.location.name}, ${store.location.city}`
+                          : "Loading..."}
+                      </dd>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-sm">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
+                      <Calendar className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Pickup</dt>
+                      <dd className="font-medium">
+                        {formatDay(pickup)} at {formatClock(pickup)}
+                      </dd>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 text-sm">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-highlight/15 text-highlight">
+                      <Clock className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Return</dt>
+                      <dd className="font-medium">
+                        {formatDay(ret)} at {formatClock(ret)}
+                      </dd>
+                    </div>
+                  </div>
+                </dl>
+
+                {/* Price breakdown */}
+                <div className="mt-5 space-y-2 rounded-xl border border-border bg-muted/40 p-4 text-sm">
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Daily rate</span>
+                    <span className="num">${car.dailyRate}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-muted-foreground">
+                    <span>Duration</span>
+                    <span className="num">
+                      {days} {days === 1 ? "day" : "days"}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border pt-3">
+                    <span className="font-medium">Total</span>
+                    <span className="num text-xl font-bold">${total}</span>
                   </div>
                 </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </DialogBody>
 
-                {/* Return */}
-                <div className="flex items-center gap-3 text-sm">
-                  <Clock className="h-4 w-4 shrink-0 text-[#f79d00]" />
-                  <div>
-                    <p className="text-muted-foreground/60">Return</p>
-                    <p className="font-medium">
-                      {ret.toLocaleDateString("en-US", {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })}{" "}
-                      at{" "}
-                      {ret.toLocaleTimeString("en-US", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Pricing */}
-              <div className="mt-5 border-t border-white/[0.06] pt-5">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground/60">
-                    ${car.dailyRate}/day × {days} {days === 1 ? "day" : "days"}
-                  </span>
-                  <span className="font-heading text-xl font-bold">
-                    ${total}
-                  </span>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Footer */}
-        {status === "idle" && (
-          <div className="flex gap-3 border-t border-white/[0.06] px-6 py-4">
-            <button
-              onClick={onClose}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-3 font-heading text-sm font-semibold transition-all duration-300 hover:border-white/20 hover:bg-white/[0.06]"
+        {(status === "idle" || status === "submitting") && (
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onClick={() => setOpen(false)}
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
+              className="flex-1"
+              loading={createReserve.isPending}
               onClick={handleConfirm}
-              disabled={createReserve.isPending}
-              className={cn(
-                "flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all duration-300",
-                createReserve.isPending
-                  ? "cursor-not-allowed bg-white/[0.05] text-muted-foreground/40"
-                  : "bg-gradient-to-r from-[#f79d00] to-[#64f38c] hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110",
-              )}
             >
-              {createReserve.isPending ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Confirming...
-                </>
-              ) : (
-                "Confirm Reservation"
-              )}
-            </button>
-          </div>
+              {createReserve.isPending ? "Confirming..." : "Confirm Reservation"}
+            </Button>
+          </DialogFooter>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

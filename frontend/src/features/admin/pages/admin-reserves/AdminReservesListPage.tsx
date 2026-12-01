@@ -5,12 +5,12 @@ import { useAdminReserves } from "@/features/reserves/hooks/reservesAdminHooks";
 import { RESERVE_STATUSES } from "@/features/reserves/schemas/reservesSchema";
 import type { ReserveStatus } from "@/features/reserves/types";
 import { AdminPageHeader } from "../../components/AdminPageHeader";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { DataTable } from "../../components/DataTable";
 import { DataTablePagination } from "../../components/DataTablePagination";
 import { FilterPanel } from "../../components/FilterPanel";
 import { StatusBadge } from "../../components/StatusBadge";
 import { getReserveStatusVariant } from "../../utils/adminStatusUtils";
-import { Link } from "react-router";
 import type { ReserveResponse } from "@/features/reserves/types";
 
 const filterFields = [
@@ -165,15 +165,16 @@ export function AdminReservesListPage() {
       key: "actions",
       header: "Actions",
       render: (res: ReserveResponse) => (
-        <button
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={(e) => {
             e.stopPropagation();
             navigate(`/admin/reserves/${res.id}`);
           }}
-          className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-white/[0.06] hover:text-foreground"
         >
           View
-        </button>
+        </Button>
       ),
     },
   ];
@@ -184,13 +185,9 @@ export function AdminReservesListPage() {
         title="Reservations"
         subtitle="Manage all reservations"
         action={
-          <Link
-            to="/admin/reserves/new"
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#f79d00] to-[#64f38c] px-6 py-3 font-heading text-sm font-semibold text-[#0c0c14] shadow-lg shadow-[#f79d00]/20 transition-all hover:shadow-xl hover:shadow-[#f79d00]/30 hover:brightness-110"
-          >
-            <Plus className="h-4 w-4" />
+          <ButtonLink to="/admin/reserves/new" leftIcon={<Plus className="h-4 w-4" />}>
             Create Reservation
-          </Link>
+          </ButtonLink>
         }
       />
 
