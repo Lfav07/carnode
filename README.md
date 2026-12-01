@@ -2,7 +2,7 @@
 
 A full-stack car rental platform built with Node.js, React, Keycloak, and MongoDB.
 
-![alt text](/img/Carnode.png)
+![alt text](/img/Carnode2.png)
 
 ## Table of Contents
 
